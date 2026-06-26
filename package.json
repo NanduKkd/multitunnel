@@ -1,33 +1,7 @@
 {
-  "name": "mytunnel",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Multi-client reverse tunnel server and client",
-  "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "bin": {
-    "mytunnel-server": "./dist/cli/tunnel-server.js",
-    "mytunnel-client": "./dist/cli/tunnel-client.js"
-  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev:server": "tsx src/cli/tunnel-server.ts",
-    "dev:client": "tsx src/cli/tunnel-client.ts",
-    "test": "npm run build && node --test dist/test/**/*.test.js",
-    "test:coverage": "npm run build && c8 --reporter=text --reporter=lcov node --test dist/test/**/*.test.js"
-  },
-  "engines": {
-    "node": ">=24.0.0"
-  },
-  "dependencies": {
-    "ws": "^8.18.3"
-  },
-  "devDependencies": {
-    "@types/node": "^24.10.0",
-    "@types/ws": "^8.18.1",
-    "c8": "^10.1.3",
-    "tsx": "^4.20.6",
-    "typescript": "^5.9.3"
+    "logs": "node logReceiver.js",
+    "tunnelClient": "node tunnelclient.js",
+    "tunnelServer": "node tunnelserver.js"
   }
 }
