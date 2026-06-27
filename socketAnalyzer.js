@@ -1,5 +1,5 @@
 const events = require('events');
-const LogSender = require('./logSender');
+const registerLogSender = require('./logSender');
 
 class SocketAnalyzer extends events.EventEmitter {
   readBuffer = Buffer.from([]);
@@ -7,7 +7,7 @@ class SocketAnalyzer extends events.EventEmitter {
   constructor(socket, name, itemMetadata) {
     super();
     this.socket = socket;
-    this.logSender = new LogSender(false, name, itemMetadata);
+    this.logSender = registerLogSender(false, name, itemMetadata);
     this.on('newListener', (event) => {
       if(!this.listenerCount(event)) {
         switch(event) {
@@ -140,7 +140,7 @@ const registerSocketLogs = (socket, name, itemMetadata) => {
   if(process.env.FULLSOCKETLOGS)
     return new SocketAnalyzer(socket, name, itemMetadata);
   if(process.env.SENDLOGS) {
-    const logSender = new LogSender(false, name, itemMetadata);
+    const logSender = registerLogSender(false, name, itemMetadata);
     let statusSent = [];
     setInterval(() => {
       let status = [

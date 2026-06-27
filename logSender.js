@@ -3,16 +3,10 @@ const packets = require('./packets');
 
 const processName = process.env.SENDLOGS;
 
-module.exports = class LogSender {
-  check() {
-    if(!process.env.SENDLOGS)
-      return false;
-    return true;
-  }
+class LogSender {
   constructor(heartbeat, name, itemMetadata) {
     this.name = name;
     this.itemMetadata = itemMetadata;
-    if(!this.check()) return;
     try {
       this.connection = net.connect({path: '/tmp/tunnellog.sock'}, () => {
         if(heartbeat) {
@@ -26,7 +20,6 @@ module.exports = class LogSender {
     }
   }
   log(log) {
-    if(!this.check()) return;
     this.send({type: 'log', log, name: this.name})
   }
   status(readStatus, writeStatus, bytesSent, writableLength, bytesReceived, readableLength) {
@@ -51,7 +44,6 @@ module.exports = class LogSender {
     });
   }
   send(msg) {
-    if(!this.check()) return;
     this.connection.write(packets.compile({
       code: 'DATA',
       body: Buffer.from(JSON.stringify(msg)),
@@ -63,7 +55,37 @@ module.exports = class LogSender {
     */
   }
   stop() {
-    if(!this.check()) return;
     if(this.heartbeat) clearInterval(this.heartbeat);
+  }
+}
+function ifTTY(str, otherStr='') {
+  if(process.stdout.isTTY) return str;
+  return otherStr;
+}
+
+class NormalLogger {
+  constructor(name, metadata) {
+    this.name = name;
+    this.itemMetadata = metadata;
+  }
+  stop(){}
+  status (...args) { this.print(ifTTY('\x1b[37;45m', '[')+'status'+ifTTY('\x1b[39;49m', ']'), ...args); }
+  log(...args) { this.print(ifTTY('\x1b[30;47m', '[')+'log'+ifTTY('\x1b[39;49m', ']'), ...args); }
+  logPrefix() {
+    return ''
+      + ifTTY('\x1b[90m') + new Date().toISOString().split('T')[1] + ifTTY('\x1b[39;49m') + ' '
+      + ifTTY('\x1b[36m') + '[' + this.name + ']' + ifTTY('\x1b[39;49m')
+      + ( this.itemMetadata ?
+        ' ' + ifTTY('\x1b[33m') + JSON.stringify(this.itemMetadata) + ifTTY('\x1b[39;49m')
+      : '')
+  }
+  print(...args) { console.log(this.logPrefix(), ...args); }
+}
+
+module.exports = (heartbeat, name, itemMetadata) => {
+  if(process.env.SENDLOGS)
+    return new LogSender(heartbeat, name, itemMetadata)
+  else {
+    return new NormalLogger(name, itemMetadata);
   }
 }

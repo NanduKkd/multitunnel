@@ -1,10 +1,10 @@
 const net = require('net');
 const packets = require('./packets');
-const LogSender = require('./logSender');
+const logger = require('./logSender')(false, 'tunnelServerCommon');
 const registerSocketLogs = require('./socketAnalyzer');
 
 if(!process.env.AUTH_TOKEN) {
-  console.log('Authentication Token not given (AUTH_TOKEN)');
+  logger.log('Authentication Token not given (AUTH_TOKEN)');
   process.exit(1);
 }
 
@@ -16,8 +16,6 @@ const random = (letters) => {
   }
   return out;
 }
-
-const logger = process.env.SENDLOGS ? new LogSender(false, 'tunnelServerCommon') : console;
 
 const tunnelClients = new Map([]);
 const tunnelBackpressureClients = new Map();
@@ -34,8 +32,9 @@ const tunnelServer = net.createServer({keepAlive: true}, (socket) => {
     }
   }, 5000);
   socket.on('error', e => {
-    logger.log(e.stack)
+    logger.log(e.stack, 'ERRORR FROM TUNNEL CLIENT', clientId)
   })
+  logger.log(socket.timeout, 'SOCKETTIMEOUT');
   socketHandler.on('data', (d) => {
     try {
       if(d.code!=='REGISTER' && !clientId) {
@@ -51,9 +50,8 @@ const tunnelServer = net.createServer({keepAlive: true}, (socket) => {
           clientId = json.clientId || random(20);
           if(tunnelClients.has(clientId)) {
             if(tunnelBackpressureClients.has(clientId)) {
-              throw new Error(clientId+' tunnel client already exists');
               socket.destroy();
-              return;
+              throw new Error(clientId+' tunnel client already exists');
             }
             isBackpressureClient = true;
             tunnelBackpressureClients.set(clientId, socket);
@@ -104,6 +102,7 @@ const tunnelServer = net.createServer({keepAlive: true}, (socket) => {
     }
   })
   socketHandler.on('close', () => {
+    logger.log('TUNNEL CLIENT SOCKET CLOSED', clientId);
     if(isBackpressureClient)
       tunnelBackpressureClients.delete(clientId);
     else

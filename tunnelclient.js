@@ -2,15 +2,14 @@ const net = require('net');
 const stream = require('stream');
 const packets = require('./packets');
 const registerSocketLogs = require('./socketAnalyzer');
-const LogSender = require('./logSender');
-const logger = process.env.SENDLOGS ? new LogSender(false, 'tunnelClientCommon') : console;
+const logger = require('./logSender')(false, 'tunnelClientCommon');
 
 const connections = new Map([]);
 let lastTunnelId = process.env.TUNNELID;
 
 
 if(!process.env.AUTH_TOKEN) {
-  console.log('Authentication Token not given (AUTH_TOKEN)');
+  logger.log('Authentication Token not given (AUTH_TOKEN)');
   process.exit(1);
 }
 
