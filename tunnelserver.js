@@ -21,6 +21,7 @@ const tunnelClients = new Map([]);
 const tunnelBackpressureClients = new Map();
 
 const tunnelServer = net.createServer({keepAlive: true}, (socket) => {
+  socket.setKeepAlive(true, 0, 5000);
   socket = registerSocketLogs(socket, 'tunnelServer', {type: 'tunnelServer'});
   const socketHandler = socket.pipe(new packets.IncomingParseStream());
   let isBackpressureClient = false;
@@ -34,7 +35,6 @@ const tunnelServer = net.createServer({keepAlive: true}, (socket) => {
   socket.on('error', e => {
     logger.log(e.stack, 'ERRORR FROM TUNNEL CLIENT', clientId)
   })
-  logger.log(socket.timeout, 'SOCKETTIMEOUT');
   socketHandler.on('data', (d) => {
     try {
       if(d.code!=='REGISTER' && !clientId) {
@@ -148,6 +148,18 @@ const publicServer = net.createServer({keepAlive: true}, (socket) => {
             tunnelClients.get(tunnelClientId).write(packets.compile({code: 'CONNECT', connectionId}));
             tunnelClients.get(tunnelClientId).write(packets.compile({code: 'DATA', connectionId, body: buff}));
             buff = null;
+            return;
+          } else {
+            const msg = 'You are trying to access an unknown tunnel node';
+            socket.end(`HTTP/1.1 503 Service Unavailable
+Server: multitunnel.nandakrishnan.in
+Date: ${new Date().toISOString()}
+Content-Type: text/plain
+Content-Length: ${msg.length}
+Connection: keep-alive
+
+${msg}`);
+            socket.end();
             return;
           }
         }

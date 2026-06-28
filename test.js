@@ -37,7 +37,7 @@ const main = async() => {
     })
     await new Promise(resolve => server.listen(3000, resolve))
     console.log('local server ready, sending request in 1s');
-    await wait(3600000);
+    await wait(10000);
     console.log('sending request');
     const responseTxt = await new Promise((resolve, reject) => {
       const req = http.request('http://localhost:6060/abc', res => {
